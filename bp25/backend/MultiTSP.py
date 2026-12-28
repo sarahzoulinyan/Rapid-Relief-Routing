@@ -37,10 +37,8 @@ def nearest_unvisited_node(grf: MultiDiGraph, start, visited):
             continue
 
         for next_node in grf.neighbors(curr_node):
-            edge_data = grf.get_edge_data(curr_node, next_node)[0]
-            # Assume each edge has a key 'length'
-
-            new_dist = curr_dist + edge_data['length']
+            edges = grf.get_edge_data(curr_node, next_node)
+            new_dist = curr_dist + min(edge["length"] for edge in edges.values())
             if new_dist < distances[next_node]:
                 distances[next_node] = new_dist
                 prev[next_node] = curr_node
