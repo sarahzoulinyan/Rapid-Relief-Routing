@@ -4,10 +4,20 @@ import unittest
 
 import networkx as nx
 
-from MultiTSP import gen_route_from_pure, get_init_solution, nearest_unvisited_node
+from MultiTSP import (
+    gen_route_from_pure, get_actual_solution, get_init_solution, nearest_unvisited_node,
+)
 
 
 class RouteExpansionTests(unittest.TestCase):
+    def test_all_teams_already_at_their_only_buildings(self):
+        graph = nx.MultiDiGraph()
+        graph.add_nodes_from([1, 2], node_type="building")
+        routes, stops, lengths = get_actual_solution(graph, [1, 2])
+        self.assertEqual(routes, {1: [1], 2: [2]})
+        self.assertEqual(stops, {1: [1, 1], 2: [2, 2]})
+        self.assertEqual(lengths, {1: 0, 2: 0})
+
     def test_expands_stops_by_distance_instead_of_hop_count(self):
         graph = nx.MultiDiGraph()
         graph.add_edge(1, 3, length=20)

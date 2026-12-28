@@ -232,15 +232,14 @@ def anneal(G, routes, route_lengths, T):
                 routes[dest_key].insert(dest_idx, node_to_move)
 
 def gen_route_from_pure(G, pure_routes):
-    routes = {k : [] for k in pure_routes}
+    routes = {k: stops[:1] for k, stops in pure_routes.items()}
     route_lengths = {k : 0 for k in pure_routes}
     for i in pure_routes:
         for j in range(len(pure_routes[i]) - 1):
-            routes[i].extend(shortest_path(
+            segment = shortest_path(
                 G, source=pure_routes[i][j], target=pure_routes[i][j+1], weight="length"
-            ))
-            if j < len(pure_routes[i]) - 2:
-                routes[i].pop()
+            )
+            routes[i].extend(segment[1:])
             route_lengths[i] += dist(G, pure_routes[i][j], pure_routes[i][j+1])
     return routes, route_lengths
 
@@ -267,7 +266,8 @@ def get_actual_solution(G, starting_pts):
         new_routes[pt].pop()
         new_routes[pt].extend(shortest_path(G, lst, pt, weight="length"))
 
-    print(new_max / old_max)
+    if old_max:
+        print(new_max / old_max)
     return new_routes, new_pure_routes, new_route_lengths
 
 # Example usage:
