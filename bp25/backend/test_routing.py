@@ -4,7 +4,18 @@ import unittest
 
 import networkx as nx
 
-from MultiTSP import nearest_unvisited_node
+from MultiTSP import get_init_solution, nearest_unvisited_node
+
+
+class GreedyRoutingTests(unittest.TestCase):
+    def test_isolated_start_does_not_stop_other_teams(self):
+        graph = nx.MultiDiGraph()
+        graph.add_nodes_from([1, 2, 3], node_type="building")
+        graph.add_edge(2, 3, length=4)
+        routes, lengths, stops = get_init_solution(graph, [1, 2])
+        self.assertEqual(routes, {1: [1], 2: [2, 3]})
+        self.assertEqual(lengths, {1: 0, 2: 4})
+        self.assertEqual(stops, routes)
 
 
 class NearestBuildingTests(unittest.TestCase):

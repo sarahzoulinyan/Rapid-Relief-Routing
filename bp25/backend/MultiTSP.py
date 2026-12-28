@@ -67,18 +67,19 @@ def get_init_solution(grf: MultiDiGraph, starting_pts):
     # Mark starting points as visited.
     visited = set(starting_pts)
 
-    # Continue until all building nodes are visited or no extension is possible.
-    while visited != building_nodes:
+    # A stranded route should not prevent other teams from continuing.
+    active = dict.fromkeys(routes)
+    while active and not building_nodes.issubset(visited):
         # Choose the route with minimal current length.
-        best_start = min(route_lengths, key=lambda pt: route_lengths[pt])
+        best_start = min(active, key=route_lengths.get)
         current_route = routes[best_start]
         last_node = current_route[-1]
 
         # Find the nearest unvisited building from the last node.
         result = nearest_unvisited_node(grf, last_node, visited)
         if result is None:
-            # No reachable unvisited building found; break out.
-            break
+            del active[best_start]
+            continue
         next_node, dist, sub_path = result
         pure_routes[best_start].append(next_node)
         # sub_path is the shortest path from last_node to next_node.
