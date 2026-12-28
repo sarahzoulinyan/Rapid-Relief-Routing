@@ -1,7 +1,7 @@
 import networkx as nx
 from networkx import MultiDiGraph, shortest_path_length, shortest_path
-from create_graph import create_graph
 import heapq
+from itertools import count
 from math import *
 import random
 
@@ -11,15 +11,12 @@ def nearest_unvisited_node(grf: MultiDiGraph, start, visited):
     # prev[node] will store the previous node along the shortest path
     prev = {node: None for node in grf.nodes()}
     distances[start] = 0
-    # Priority queue of (distance, node)
-    pq = [(0, start)]
+    # Break ties without comparing or converting arbitrary node identifiers.
+    sequence = count()
+    pq = [(0, next(sequence), start)]
 
     while pq:
-        curr_dist, curr_node = heapq.heappop(pq)
-        try:
-            curr_node = int(curr_node)
-        except:
-            pass
+        curr_dist, _, curr_node = heapq.heappop(pq)
 
         # print(curr_dist, curr_node)
 
@@ -47,11 +44,7 @@ def nearest_unvisited_node(grf: MultiDiGraph, start, visited):
             if new_dist < distances[next_node]:
                 distances[next_node] = new_dist
                 prev[next_node] = curr_node
-                try:
-                    heapq.heappush(pq, (new_dist, str(next_node)))
-                except:
-                    # print(new_dist, next_node)
-                    pass
+                heapq.heappush(pq, (new_dist, next(sequence), next_node))
     # If no unvisited building is found:
     return None
 
@@ -278,6 +271,8 @@ def get_actual_solution(G, starting_pts):
 
 # Example usage:
 if __name__ == "__main__":
+    from create_graph import create_graph
+
     # Assume create_graph() creates a networkx.MultiDiGraph with proper "node_type" attributes
     north, south, east, west = 34.1418976, 34.13, -118.1330033, -118.14
     bbox = (north, south, east, west)
