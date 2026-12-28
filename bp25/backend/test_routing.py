@@ -4,7 +4,19 @@ import unittest
 
 import networkx as nx
 
-from MultiTSP import get_init_solution, nearest_unvisited_node
+from MultiTSP import gen_route_from_pure, get_init_solution, nearest_unvisited_node
+
+
+class RouteExpansionTests(unittest.TestCase):
+    def test_expands_stops_by_distance_instead_of_hop_count(self):
+        graph = nx.MultiDiGraph()
+        graph.add_edge(1, 3, length=20)
+        graph.add_edge(1, 2, length=3)
+        graph.add_edge(2, 3, length=4)
+        graph.add_edge(3, 4, length=1)
+        routes, lengths = gen_route_from_pure(graph, {1: [1, 3, 4]})
+        self.assertEqual(routes[1], [1, 2, 3, 4])
+        self.assertEqual(lengths[1], 8)
 
 
 class GreedyRoutingTests(unittest.TestCase):
