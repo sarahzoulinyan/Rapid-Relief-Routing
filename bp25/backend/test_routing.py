@@ -11,6 +11,18 @@ from MultiTSP import (
 
 
 class TransferTests(unittest.TestCase):
+    def test_transfer_runs_when_reversal_is_not_selected(self):
+        graph = nx.MultiDiGraph()
+        graph.add_edge(1, 2, length=5)
+        graph.add_edge(2, 3, length=5)
+        graph.add_edge(1, 3, length=6)
+        graph.add_edge(4, 2, length=1)
+        routes = {1: [1, 2, 3], 4: [4]}
+        lengths = {1: 10, 4: 0}
+        with patch("MultiTSP.random.random", side_effect=[0.9, 0.1]), patch("MultiTSP.random.choice", return_value=4):
+            anneal(graph, routes, lengths, 1)
+        self.assertEqual(routes[4], [4, 2])
+
     def test_reversal_rejects_unreachable_interior_leg(self):
         graph = nx.MultiDiGraph()
         for a, b, length in [(1, 2, 5), (2, 3, 1), (3, 4, 5), (1, 3, 1), (2, 4, 1)]:
@@ -30,7 +42,7 @@ class TransferTests(unittest.TestCase):
         graph.add_edge(4, 2, length=1)
         routes = {1: [1, 2, 3], 4: [4]}
         lengths = {1: 10, 4: 0}
-        with patch("MultiTSP.random.random", return_value=0.1), patch("MultiTSP.random.choice", return_value=4):
+        with patch("MultiTSP.random.random", side_effect=[0.9, 0.1]), patch("MultiTSP.random.choice", return_value=4):
             anneal(graph, routes, lengths, 1)
         self.assertEqual(routes, {1: [1, 3], 4: [4, 2]})
         self.assertEqual(lengths, {1: 6, 4: 1})

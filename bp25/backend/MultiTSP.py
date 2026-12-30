@@ -141,94 +141,96 @@ def anneal(G, routes, route_lengths, T):
                 route_lengths[route_key] += delta
                 # [Explanation: New length = old length + (added - removed)]
 
-        # Identify the route with the largest current length (source route for removal).
-        largest_key = max(route_lengths, key=lambda k: route_lengths[k])
-        # Choose destination route: with 70% probability, pick a random route; otherwise, use the largest route.
-        if random.random() < 0.7:
-            dest_key = random.choice(list(routes.keys()))
+        return
+
+    # Identify the route with the largest current length (source route for removal).
+    largest_key = max(route_lengths, key=lambda k: route_lengths[k])
+    # Choose destination route: with 70% probability, pick a random route; otherwise, use the largest route.
+    if random.random() < 0.7:
+        dest_key = random.choice(list(routes.keys()))
+    else:
+        dest_key = largest_key
+
+    # Two cases: if the move is within the same route (intra-route relocation) or between different routes.
+    if dest_key == largest_key:
+        # --- Intra-route relocation ---
+        src_route = routes[largest_key]
+        L = len(src_route)
+        if L < 3:
+            return  # Not enough nodes to perform a meaningful move.
+        # Choose a random index in the interior (not endpoints) to remove.
+        orig_idx = random.randint(1, L - 2)
+        node_to_move = src_route[orig_idx]
+        # Create a temporary route with the node removed.
+        new_route = src_route[:orig_idx] + src_route[orig_idx + 1:]
+
+        # Choose an insertion index in new_route (again, not at endpoints).
+        if len(new_route) < 3:
+            return  # Safety check.
+        dest_idx = random.randint(1, len(new_route) - 1)
+
+        # Compute delta for removal from the original route:
+        # Removed edges: (src[orig_idx-1] -> src[orig_idx]) and (src[orig_idx] -> src[orig_idx+1])
+        removed_source = dist(G, src_route[orig_idx - 1], src_route[orig_idx]) + \
+                         dist(G, src_route[orig_idx], src_route[orig_idx + 1])
+        # Added edge: (src[orig_idx-1] -> src[orig_idx+1])
+        added_source = dist(G, src_route[orig_idx - 1], src_route[orig_idx + 1])
+        delta_remove = added_source - removed_source  # (Typically negative if removal shortens the route)
+
+        # Compute delta for insertion into new_route:
+        # In new_route, the edge currently from new_route[dest_idx-1] to new_route[dest_idx] will be removed,
+        # and replaced by two edges: (new_route[dest_idx-1] -> node_to_move) and (node_to_move -> new_route[dest_idx]).
+        removed_dest = dist(G, new_route[dest_idx - 1], new_route[dest_idx])
+        added_dest = dist(G, new_route[dest_idx - 1], node_to_move) + \
+                     dist(G, node_to_move, new_route[dest_idx])
+        delta_insert = added_dest - removed_dest
+
+        # Total change in route length.
+        delta = delta_remove + delta_insert
+
+        # Accept the move if it improves or with probability exp(-delta/T).
+        if delta < 0 or random.random() < exp(-delta / T):
+            # Update the route: insert the node at the new position.
+            routes[largest_key] = new_route[:dest_idx] + [node_to_move] + new_route[dest_idx:]
+            # Update the route length.
+            route_lengths[largest_key] += delta
+    else:
+        # --- Inter-route move ---
+        source_route = routes[largest_key]
+        if len(source_route) < 3:
+            return  # Not enough nodes to remove.
+        # Choose a random node index (not endpoints) to remove from the source (largest) route.
+        orig_idx = random.randint(1, len(source_route) - 2)
+        node_to_move = source_route[orig_idx]
+        # Compute delta for removal from the source route:
+        removed_source = dist(G, source_route[orig_idx - 1], source_route[orig_idx]) + \
+                         dist(G, source_route[orig_idx], source_route[orig_idx + 1])
+        added_source = dist(G, source_route[orig_idx - 1], source_route[orig_idx + 1])
+        delta_remove = added_source - removed_source
+
+        # For the destination route:
+        dest_route = routes[dest_key]
+        if len(dest_route) == 1:
+            dest_idx = 1
+            delta_insert = dist(G, dest_route[0], node_to_move)
         else:
-            dest_key = largest_key
-
-        # Two cases: if the move is within the same route (intra-route relocation) or between different routes.
-        if dest_key == largest_key:
-            # --- Intra-route relocation ---
-            src_route = routes[largest_key]
-            L = len(src_route)
-            if L < 3:
-                return  # Not enough nodes to perform a meaningful move.
-            # Choose a random index in the interior (not endpoints) to remove.
-            orig_idx = random.randint(1, L - 2)
-            node_to_move = src_route[orig_idx]
-            # Create a temporary route with the node removed.
-            new_route = src_route[:orig_idx] + src_route[orig_idx + 1:]
-
-            # Choose an insertion index in new_route (again, not at endpoints).
-            if len(new_route) < 3:
-                return  # Safety check.
-            dest_idx = random.randint(1, len(new_route) - 1)
-
-            # Compute delta for removal from the original route:
-            # Removed edges: (src[orig_idx-1] -> src[orig_idx]) and (src[orig_idx] -> src[orig_idx+1])
-            removed_source = dist(G, src_route[orig_idx - 1], src_route[orig_idx]) + \
-                             dist(G, src_route[orig_idx], src_route[orig_idx + 1])
-            # Added edge: (src[orig_idx-1] -> src[orig_idx+1])
-            added_source = dist(G, src_route[orig_idx - 1], src_route[orig_idx + 1])
-            delta_remove = added_source - removed_source  # (Typically negative if removal shortens the route)
-
-            # Compute delta for insertion into new_route:
-            # In new_route, the edge currently from new_route[dest_idx-1] to new_route[dest_idx] will be removed,
-            # and replaced by two edges: (new_route[dest_idx-1] -> node_to_move) and (node_to_move -> new_route[dest_idx]).
-            removed_dest = dist(G, new_route[dest_idx - 1], new_route[dest_idx])
-            added_dest = dist(G, new_route[dest_idx - 1], node_to_move) + \
-                         dist(G, node_to_move, new_route[dest_idx])
+            dest_idx = random.randint(1, len(dest_route) - 1)
+            removed_dest = dist(G, dest_route[dest_idx - 1], dest_route[dest_idx])
+            added_dest = dist(G, dest_route[dest_idx - 1], node_to_move) + \
+                         dist(G, node_to_move, dest_route[dest_idx])
             delta_insert = added_dest - removed_dest
 
-            # Total change in route length.
-            delta = delta_remove + delta_insert
+        # Total delta change.
+        delta = delta_remove + delta_insert
 
-            # Accept the move if it improves or with probability exp(-delta/T).
-            if delta < 0 or random.random() < exp(-delta / T):
-                # Update the route: insert the node at the new position.
-                routes[largest_key] = new_route[:dest_idx] + [node_to_move] + new_route[dest_idx:]
-                # Update the route length.
-                route_lengths[largest_key] += delta
-        else:
-            # --- Inter-route move ---
-            source_route = routes[largest_key]
-            if len(source_route) < 3:
-                return  # Not enough nodes to remove.
-            # Choose a random node index (not endpoints) to remove from the source (largest) route.
-            orig_idx = random.randint(1, len(source_route) - 2)
-            node_to_move = source_route[orig_idx]
-            # Compute delta for removal from the source route:
-            removed_source = dist(G, source_route[orig_idx - 1], source_route[orig_idx]) + \
-                             dist(G, source_route[orig_idx], source_route[orig_idx + 1])
-            added_source = dist(G, source_route[orig_idx - 1], source_route[orig_idx + 1])
-            delta_remove = added_source - removed_source
-
-            # For the destination route:
-            dest_route = routes[dest_key]
-            if len(dest_route) == 1:
-                dest_idx = 1
-                delta_insert = dist(G, dest_route[0], node_to_move)
-            else:
-                dest_idx = random.randint(1, len(dest_route) - 1)
-                removed_dest = dist(G, dest_route[dest_idx - 1], dest_route[dest_idx])
-                added_dest = dist(G, dest_route[dest_idx - 1], node_to_move) + \
-                             dist(G, node_to_move, dest_route[dest_idx])
-                delta_insert = added_dest - removed_dest
-
-            # Total delta change.
-            delta = delta_remove + delta_insert
-
-            if delta < 0 or random.random() < exp(-delta / T):
-                # Update route lengths:
-                route_lengths[largest_key] += delta_remove
-                route_lengths[dest_key] += delta_insert
-                # Remove the node from the source route.
-                del routes[largest_key][orig_idx]
-                # Insert the node into the destination route at dest_idx.
-                routes[dest_key].insert(dest_idx, node_to_move)
+        if delta < 0 or random.random() < exp(-delta / T):
+            # Update route lengths:
+            route_lengths[largest_key] += delta_remove
+            route_lengths[dest_key] += delta_insert
+            # Remove the node from the source route.
+            del routes[largest_key][orig_idx]
+            # Insert the node into the destination route at dest_idx.
+            routes[dest_key].insert(dest_idx, node_to_move)
 
 def gen_route_from_pure(G, pure_routes):
     routes = {k: stops[:1] for k, stops in pure_routes.items()}
