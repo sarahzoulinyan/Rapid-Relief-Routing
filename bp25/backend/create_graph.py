@@ -1,9 +1,9 @@
 import osmnx as ox
 import networkx as nx
 if __package__:
-    from .road_lengths import add_missing_reverse_roads
+    from .road_lengths import add_missing_reverse_roads, distance_meters
 else:
-    from road_lengths import add_missing_reverse_roads
+    from road_lengths import add_missing_reverse_roads, distance_meters
 import geopandas as gpd
 import matplotlib.pyplot as plt
 from shapely.geometry import Point, LineString
@@ -62,15 +62,20 @@ def add_perp(G_combined, building_node_id):
     G_combined.remove_edge(u, v)
     if G_combined.has_edge(v, u):
         G_combined.remove_edge(v, u)
-    distU = ((proj_point.x - G_combined.nodes[u]["x"]) ** 2 + (proj_point.y - G_combined.nodes[u]["y"]) ** 2) ** 0.5
-    distV = ((proj_point.x - G_combined.nodes[v]["x"]) ** 2 + (proj_point.y - G_combined.nodes[v]["y"]) ** 2) ** 0.5
+    distU = distance_meters(
+        proj_point.x, proj_point.y, G_combined.nodes[u]["x"], G_combined.nodes[u]["y"]
+    )
+    distV = distance_meters(
+        proj_point.x, proj_point.y, G_combined.nodes[v]["x"], G_combined.nodes[v]["y"]
+    )
 
     G_combined.add_edge(projection_node_id, v, length=distV)
     G_combined.add_edge(v, projection_node_id, length=distV)
     G_combined.add_edge(projection_node_id, u, length=distU)
     G_combined.add_edge(u, projection_node_id, length=distU)
 
-    return building_node_id, projection_node_id, perp_line.length, perp_line
+    access_length = distance_meters(building_point.x, building_point.y, proj_point.x, proj_point.y)
+    return building_node_id, projection_node_id, access_length, perp_line
 
 
 def create_graph(bounding_coords):
@@ -137,11 +142,11 @@ def create_graph(bounding_coords):
 
     for building_node_id, projection_node_id, leng, perp_line in edges_to_add:
         G_combined.add_edge(building_node_id, projection_node_id,
-                            length=1e-10,
+                            length=leng,
                             geometry=perp_line,
                             is_perpendicular_edge=True)
         G_combined.add_edge(projection_node_id, building_node_id,
-                            length=1e-10,
+                            length=leng,
                             geometry=perp_line,
                             is_perpendicular_edge=True)
 

@@ -2,7 +2,14 @@ import unittest
 
 import networkx as nx
 
-from road_lengths import add_missing_reverse_roads
+from road_lengths import add_missing_reverse_roads, distance_meters
+
+
+class DistanceTests(unittest.TestCase):
+    def test_distance_uses_meters_and_accounts_for_latitude(self):
+        self.assertEqual(distance_meters(-118, 34, -118, 34), 0)
+        self.assertAlmostEqual(distance_meters(0, 0, 0.001, 0), 111.2, places=1)
+        self.assertAlmostEqual(distance_meters(0, 60, 0.001, 60), 55.6, places=1)
 
 
 class ReverseRoadTests(unittest.TestCase):
