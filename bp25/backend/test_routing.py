@@ -19,6 +19,16 @@ class DistanceTests(unittest.TestCase):
 
 
 class RouteExpansionTests(unittest.TestCase):
+    def test_expansion_uses_one_search_per_leg(self):
+        from unittest.mock import patch
+        graph = nx.MultiDiGraph()
+        graph.add_edge(1, 2, length=4)
+        graph.add_edge(2, 3, length=6)
+        with patch.object(nx, "single_source_dijkstra", wraps=nx.single_source_dijkstra) as search:
+            paths, lengths = gen_route_from_pure(graph, {1: [1, 2, 3]})
+        self.assertEqual(search.call_count, 2)
+        self.assertEqual((paths[1], lengths[1]), ([1, 2, 3], 10))
+
     def test_empty_team_list_has_empty_solution(self):
         self.assertEqual(get_actual_solution(nx.MultiDiGraph(), []), ({}, {}, {}))
 

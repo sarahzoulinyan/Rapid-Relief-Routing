@@ -238,11 +238,11 @@ def gen_route_from_pure(G, pure_routes):
     route_lengths = {k : 0 for k in pure_routes}
     for i in pure_routes:
         for j in range(len(pure_routes[i]) - 1):
-            segment = shortest_path(
+            length, segment = nx.single_source_dijkstra(
                 G, source=pure_routes[i][j], target=pure_routes[i][j+1], weight="length"
             )
             routes[i].extend(segment[1:])
-            route_lengths[i] += dist(G, pure_routes[i][j], pure_routes[i][j+1])
+            route_lengths[i] += length
     return routes, route_lengths
 
 def simulated_annealing(G, pure_routes, route_lengths, T=10):
