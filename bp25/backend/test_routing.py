@@ -1,12 +1,28 @@
 """Offline routing tests using small directed graphs."""
 
 import unittest
+from unittest.mock import patch
 
 import networkx as nx
 
 from MultiTSP import (
-    dist, gen_route_from_pure, get_actual_solution, get_init_solution, nearest_unvisited_node,
+    anneal, dist, gen_route_from_pure, get_actual_solution, get_init_solution, nearest_unvisited_node,
 )
+
+
+class TransferTests(unittest.TestCase):
+    def test_idle_team_can_receive_a_stop(self):
+        graph = nx.MultiDiGraph()
+        graph.add_edge(1, 2, length=5)
+        graph.add_edge(2, 3, length=5)
+        graph.add_edge(1, 3, length=6)
+        graph.add_edge(4, 2, length=1)
+        routes = {1: [1, 2, 3], 4: [4]}
+        lengths = {1: 10, 4: 0}
+        with patch("MultiTSP.random.random", return_value=0.1), patch("MultiTSP.random.choice", return_value=4):
+            anneal(graph, routes, lengths, 1)
+        self.assertEqual(routes, {1: [1, 3], 4: [4, 2]})
+        self.assertEqual(lengths, {1: 6, 4: 1})
 
 
 class DistanceTests(unittest.TestCase):

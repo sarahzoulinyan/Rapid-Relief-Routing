@@ -211,15 +211,15 @@ def anneal(G, routes, route_lengths, T):
 
             # For the destination route:
             dest_route = routes[dest_key]
-            if len(dest_route) < 2:
+            if len(dest_route) == 1:
                 dest_idx = 1
+                delta_insert = dist(G, dest_route[0], node_to_move)
             else:
                 dest_idx = random.randint(1, len(dest_route) - 1)
-            # Compute delta for insertion into the destination route:
-            removed_dest = dist(G, dest_route[dest_idx - 1], dest_route[dest_idx])
-            added_dest = dist(G, dest_route[dest_idx - 1], node_to_move) + \
-                         dist(G, node_to_move, dest_route[dest_idx])
-            delta_insert = added_dest - removed_dest
+                removed_dest = dist(G, dest_route[dest_idx - 1], dest_route[dest_idx])
+                added_dest = dist(G, dest_route[dest_idx - 1], node_to_move) + \
+                             dist(G, node_to_move, dest_route[dest_idx])
+                delta_insert = added_dest - removed_dest
 
             # Total delta change.
             delta = delta_remove + delta_insert
