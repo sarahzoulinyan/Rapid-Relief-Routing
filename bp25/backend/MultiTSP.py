@@ -96,10 +96,12 @@ def get_init_solution(grf: MultiDiGraph, starting_pts):
     return routes, route_lengths, pure_routes
 
 def dist(G, a, b):
+    if a not in G or b not in G:
+        raise nx.NodeNotFound("Route endpoint is missing from the road graph")
     try:
         return shortest_path_length(G, source=a, target=b, weight='length')
-    except:
-        return 1e18
+    except nx.NetworkXNoPath:
+        return float("inf")
 
 
 def anneal(G, routes, route_lengths, T):

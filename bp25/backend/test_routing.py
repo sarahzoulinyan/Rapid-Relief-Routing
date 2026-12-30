@@ -5,8 +5,17 @@ import unittest
 import networkx as nx
 
 from MultiTSP import (
-    gen_route_from_pure, get_actual_solution, get_init_solution, nearest_unvisited_node,
+    dist, gen_route_from_pure, get_actual_solution, get_init_solution, nearest_unvisited_node,
 )
+
+
+class DistanceTests(unittest.TestCase):
+    def test_disconnected_nodes_differ_from_missing_nodes(self):
+        graph = nx.MultiDiGraph()
+        graph.add_nodes_from([1, 2])
+        self.assertEqual(dist(graph, 1, 2), float("inf"))
+        with self.assertRaises(nx.NodeNotFound):
+            dist(graph, 1, 3)
 
 
 class RouteExpansionTests(unittest.TestCase):
