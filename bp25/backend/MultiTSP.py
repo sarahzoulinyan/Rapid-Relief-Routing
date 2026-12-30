@@ -254,6 +254,8 @@ def simulated_annealing(G, pure_routes, route_lengths, T=10):
     return pure_routes, route_lengths
 
 def get_actual_solution(G, starting_pts):
+    if not starting_pts:
+        return {}, {}, {}
     routes, route_lengths, pure_routes = get_init_solution(G, starting_pts)
     old_max = max(route_lengths.values())
     new_pure_routes, new_route_lengths = simulated_annealing(G, pure_routes, route_lengths)
