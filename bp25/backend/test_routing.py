@@ -4,6 +4,7 @@ import unittest
 from unittest.mock import patch
 
 import networkx as nx
+from MultiTSP import simulated_annealing
 
 from MultiTSP import (
     anneal, dist, gen_route_from_pure, get_actual_solution, get_init_solution, nearest_unvisited_node,
@@ -11,6 +12,21 @@ from MultiTSP import (
 
 
 class TransferTests(unittest.TestCase):
+    def test_keeps_best_allocation_after_later_regression(self):
+        routes = {1: [1, 2, 3], 4: [4]}
+        lengths = {1: 10, 4: 0}
+        def move(graph, stops, costs, temperature):
+            if costs[1] == 10:
+                stops[4].append(stops[1].pop(1))
+                costs.update({1: 6, 4: 1})
+            elif costs[1] == 6:
+                stops[1].insert(1, stops[4].pop())
+                costs.update({1: 12, 4: 0})
+        with patch("MultiTSP.anneal", side_effect=move):
+            best, costs = simulated_annealing(None, routes, lengths)
+        self.assertEqual(best, {1: [1, 3], 4: [4, 2]})
+        self.assertEqual(costs, {1: 6, 4: 1})
+
     def test_transfer_runs_when_reversal_is_not_selected(self):
         graph = nx.MultiDiGraph()
         graph.add_edge(1, 2, length=5)

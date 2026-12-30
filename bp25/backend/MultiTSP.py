@@ -246,13 +246,16 @@ def gen_route_from_pure(G, pure_routes):
 
 def simulated_annealing(G, pure_routes, route_lengths, T=10):
     c = 0.9
+    best_routes = {key: route.copy() for key, route in pure_routes.items()}
+    best_lengths = route_lengths.copy()
     for i in range(1000):
         if i % 100 == 0:
-            print(i)
-            print(route_lengths)
             T *= c
         anneal(G, pure_routes, route_lengths, T)
-    return pure_routes, route_lengths
+        if max(route_lengths.values()) < max(best_lengths.values()):
+            best_routes = {key: route.copy() for key, route in pure_routes.items()}
+            best_lengths = route_lengths.copy()
+    return best_routes, best_lengths
 
 def get_actual_solution(G, starting_pts):
     if not starting_pts:
@@ -260,7 +263,7 @@ def get_actual_solution(G, starting_pts):
     routes, route_lengths, pure_routes = get_init_solution(G, starting_pts)
     old_max = max(route_lengths.values())
     new_pure_routes, new_route_lengths = simulated_annealing(G, pure_routes, route_lengths)
-    new_max = max(route_lengths.values())
+    new_max = max(new_route_lengths.values())
 
     for pt in starting_pts:
         # A one-way road may allow the outward journey but no return.
