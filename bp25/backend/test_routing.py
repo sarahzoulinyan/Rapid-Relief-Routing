@@ -10,6 +10,15 @@ from MultiTSP import (
 
 
 class RouteExpansionTests(unittest.TestCase):
+    def test_round_trip_includes_return_distance(self):
+        graph = nx.MultiDiGraph()
+        graph.add_nodes_from([1, 2], node_type="building")
+        graph.add_edge(1, 2, length=3)
+        graph.add_edge(2, 1, length=7)
+        routes, stops, lengths = get_actual_solution(graph, [1])
+        self.assertEqual(routes[1], [1, 2, 1])
+        self.assertEqual(lengths[1], 10)
+
     def test_all_teams_already_at_their_only_buildings(self):
         graph = nx.MultiDiGraph()
         graph.add_nodes_from([1, 2], node_type="building")
