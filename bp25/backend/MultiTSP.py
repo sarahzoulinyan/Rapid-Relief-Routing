@@ -264,7 +264,9 @@ def get_actual_solution(G, starting_pts):
     new_max = max(route_lengths.values())
 
     for pt in starting_pts:
-        new_pure_routes[pt].append(pt)
+        # A one-way road may allow the outward journey but no return.
+        if nx.has_path(G, new_pure_routes[pt][-1], pt):
+            new_pure_routes[pt].append(pt)
     new_routes, new_route_lengths = gen_route_from_pure(G, new_pure_routes)
 
     if old_max:

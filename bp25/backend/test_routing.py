@@ -19,6 +19,13 @@ class DistanceTests(unittest.TestCase):
 
 
 class RouteExpansionTests(unittest.TestCase):
+    def test_one_way_route_ends_at_last_reachable_building(self):
+        graph = nx.MultiDiGraph()
+        graph.add_nodes_from([1, 2], node_type="building")
+        graph.add_edge(1, 2, length=3)
+        routes, stops, lengths = get_actual_solution(graph, [1])
+        self.assertEqual((routes[1], stops[1], lengths[1]), ([1, 2], [1, 2], 3))
+
     def test_expansion_uses_one_search_per_leg(self):
         from unittest.mock import patch
         graph = nx.MultiDiGraph()
