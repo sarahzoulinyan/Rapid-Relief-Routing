@@ -11,6 +11,17 @@ from MultiTSP import (
 
 
 class TransferTests(unittest.TestCase):
+    def test_reversal_rejects_unreachable_interior_leg(self):
+        graph = nx.MultiDiGraph()
+        for a, b, length in [(1, 2, 5), (2, 3, 1), (3, 4, 5), (1, 3, 1), (2, 4, 1)]:
+            graph.add_edge(a, b, length=length)
+        routes = {1: [1, 2, 3, 4]}
+        lengths = {1: 11}
+        with patch("MultiTSP.random.random", return_value=0.1), patch("MultiTSP.random.randint", side_effect=[1, 2, 1, 1]):
+            anneal(graph, routes, lengths, 1)
+        self.assertEqual(routes[1], [1, 2, 3, 4])
+        self.assertEqual(lengths[1], 11)
+
     def test_idle_team_can_receive_a_stop(self):
         graph = nx.MultiDiGraph()
         graph.add_edge(1, 2, length=5)

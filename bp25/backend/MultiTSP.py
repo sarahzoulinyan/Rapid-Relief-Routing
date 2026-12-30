@@ -126,14 +126,11 @@ def anneal(G, routes, route_lengths, T):
             l = random.randint(1, L - 3)
             r = random.randint(l + 1, L - 2)
 
-            # For the reversal move, only two edges are affected:
-            #   * The edge from route[l-1] to route[l] will be removed.
-            #   * The edge from route[r] to route[r+1] will be removed.
-            # And they will be replaced by:
-            #   * An edge from route[l-1] to route[r].
-            #   * An edge from route[l] to route[r+1].
-            removed = dist(G, route[l - 1], route[l]) + dist(G, route[r], route[r + 1])
-            added = dist(G, route[l - 1], route[r]) + dist(G, route[l], route[r + 1])
+            # Interior legs also change cost on directed roads.
+            before = route[l - 1:r + 2]
+            after = [before[0], *reversed(before[1:-1]), before[-1]]
+            removed = sum(dist(G, a, b) for a, b in zip(before, before[1:]))
+            added = sum(dist(G, a, b) for a, b in zip(after, after[1:]))
             delta = added - removed  # Delta change in the route's length
 
             # Update: Accept if improvement (delta < 0) or with probability exp(-delta/T)
