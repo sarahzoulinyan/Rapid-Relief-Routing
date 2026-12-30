@@ -14,9 +14,9 @@ def distance_meters(x1, y1, x2, y2):
 def add_missing_reverse_roads(graph):
     """Mirror one-way roads for the project's bidirectional routing model."""
     missing = [
-        (v, u, data["length"])
-        for u, v, data in graph.edges(data=True)
+        (v, u, key, data["length"])
+        for u, v, key, data in graph.edges(keys=True, data=True)
         if not graph.has_edge(v, u)
     ]
-    for u, v, length in missing:
-        graph.add_edge(u, v, length=length)
+    for u, v, key, length in missing:
+        graph.add_edge(u, v, key=key, length=length)

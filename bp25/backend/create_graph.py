@@ -38,8 +38,7 @@ def get_closest_perp(G, point):
     # Create the perpendicular line segment from the point (building centroid) to the projection point.
     perpendicular_line = LineString([point, projection_point])
 
-    # return u, v, key, perpendicular_line, projection_point, edge_geom
-    return perpendicular_line, projection_point, u, v
+    return perpendicular_line, projection_point, u, v, key
 
 
 def add_perp(G_combined, building_node_id):
@@ -52,16 +51,16 @@ def add_perp(G_combined, building_node_id):
     building_point = Point(building_data['x'], building_data['y'])
 
     # Find nearest street edge and compute the perpendicular line.
-    perp_line, proj_point, u, v = get_closest_perp(G_combined, building_point)
+    perp_line, proj_point, u, v, key = get_closest_perp(G_combined, building_point)
 
     # Create a new node for the projection point.
     # Use a unique id (e.g., a negative number or use a naming scheme).
     projection_node_id = f"proj_{building_node_id}"
     G_combined.add_node(projection_node_id, x=proj_point.x, y=proj_point.y, node_type='projection')
 
-    G_combined.remove_edge(u, v)
-    if G_combined.has_edge(v, u):
-        G_combined.remove_edge(v, u)
+    G_combined.remove_edge(u, v, key)
+    if G_combined.has_edge(v, u, key):
+        G_combined.remove_edge(v, u, key)
     distU = distance_meters(
         proj_point.x, proj_point.y, G_combined.nodes[u]["x"], G_combined.nodes[u]["y"]
     )

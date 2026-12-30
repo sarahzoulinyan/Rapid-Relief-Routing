@@ -21,5 +21,6 @@ class ReverseRoadTests(unittest.TestCase):
         graph.add_edge(4, 3, length=2)
         add_missing_reverse_roads(graph)
         self.assertEqual([d["length"] for d in graph[2][1].values()], [145.5, 63])
+        self.assertEqual(graph[2][1][3]["length"], 63)
         self.assertEqual(graph.number_of_edges(4, 3), 1)
         self.assertEqual(graph[4][3][0]["length"], 2)
