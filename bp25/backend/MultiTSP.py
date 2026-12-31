@@ -2,6 +2,7 @@ import networkx as nx
 from networkx import MultiDiGraph, shortest_path_length, shortest_path
 import heapq
 from itertools import count
+from functools import lru_cache
 from math import *
 import random
 
@@ -108,7 +109,7 @@ def dist(G, a, b):
         return float("inf")
 
 
-def anneal(G, routes, route_lengths, T):
+def anneal(G, routes, route_lengths, T, distance=dist):
     """
     Performs one annealing step on a set of routes.
     There are two types of moves:
@@ -133,8 +134,8 @@ def anneal(G, routes, route_lengths, T):
             # Interior legs also change cost on directed roads.
             before = route[l - 1:r + 2]
             after = [before[0], *reversed(before[1:-1]), before[-1]]
-            removed = sum(dist(G, a, b) for a, b in zip(before, before[1:]))
-            added = sum(dist(G, a, b) for a, b in zip(after, after[1:]))
+            removed = sum(distance(G, a, b) for a, b in zip(before, before[1:]))
+            added = sum(distance(G, a, b) for a, b in zip(after, after[1:]))
             delta = added - removed  # Delta change in the route's length
 
             # Update: Accept if improvement (delta < 0) or with probability exp(-delta/T)
@@ -175,18 +176,18 @@ def anneal(G, routes, route_lengths, T):
 
         # Compute delta for removal from the original route:
         # Removed edges: (src[orig_idx-1] -> src[orig_idx]) and (src[orig_idx] -> src[orig_idx+1])
-        removed_source = dist(G, src_route[orig_idx - 1], src_route[orig_idx]) + \
-                         dist(G, src_route[orig_idx], src_route[orig_idx + 1])
+        removed_source = distance(G, src_route[orig_idx - 1], src_route[orig_idx]) + \
+                         distance(G, src_route[orig_idx], src_route[orig_idx + 1])
         # Added edge: (src[orig_idx-1] -> src[orig_idx+1])
-        added_source = dist(G, src_route[orig_idx - 1], src_route[orig_idx + 1])
+        added_source = distance(G, src_route[orig_idx - 1], src_route[orig_idx + 1])
         delta_remove = added_source - removed_source  # (Typically negative if removal shortens the route)
 
         # Compute delta for insertion into new_route:
         # In new_route, the edge currently from new_route[dest_idx-1] to new_route[dest_idx] will be removed,
         # and replaced by two edges: (new_route[dest_idx-1] -> node_to_move) and (node_to_move -> new_route[dest_idx]).
-        removed_dest = dist(G, new_route[dest_idx - 1], new_route[dest_idx])
-        added_dest = dist(G, new_route[dest_idx - 1], node_to_move) + \
-                     dist(G, node_to_move, new_route[dest_idx])
+        removed_dest = distance(G, new_route[dest_idx - 1], new_route[dest_idx])
+        added_dest = distance(G, new_route[dest_idx - 1], node_to_move) + \
+                     distance(G, node_to_move, new_route[dest_idx])
         delta_insert = added_dest - removed_dest
 
         # Total change in route length.
@@ -207,21 +208,21 @@ def anneal(G, routes, route_lengths, T):
         orig_idx = random.randint(1, len(source_route) - 2)
         node_to_move = source_route[orig_idx]
         # Compute delta for removal from the source route:
-        removed_source = dist(G, source_route[orig_idx - 1], source_route[orig_idx]) + \
-                         dist(G, source_route[orig_idx], source_route[orig_idx + 1])
-        added_source = dist(G, source_route[orig_idx - 1], source_route[orig_idx + 1])
+        removed_source = distance(G, source_route[orig_idx - 1], source_route[orig_idx]) + \
+                         distance(G, source_route[orig_idx], source_route[orig_idx + 1])
+        added_source = distance(G, source_route[orig_idx - 1], source_route[orig_idx + 1])
         delta_remove = added_source - removed_source
 
         # For the destination route:
         dest_route = routes[dest_key]
         if len(dest_route) == 1:
             dest_idx = 1
-            delta_insert = dist(G, dest_route[0], node_to_move)
+            delta_insert = distance(G, dest_route[0], node_to_move)
         else:
             dest_idx = random.randint(1, len(dest_route) - 1)
-            removed_dest = dist(G, dest_route[dest_idx - 1], dest_route[dest_idx])
-            added_dest = dist(G, dest_route[dest_idx - 1], node_to_move) + \
-                         dist(G, node_to_move, dest_route[dest_idx])
+            removed_dest = distance(G, dest_route[dest_idx - 1], dest_route[dest_idx])
+            added_dest = distance(G, dest_route[dest_idx - 1], node_to_move) + \
+                         distance(G, node_to_move, dest_route[dest_idx])
             delta_insert = added_dest - removed_dest
 
         # Total delta change.
@@ -249,13 +250,14 @@ def gen_route_from_pure(G, pure_routes):
     return routes, route_lengths
 
 def simulated_annealing(G, pure_routes, route_lengths, T=10):
+    distance = lru_cache(maxsize=8192)(dist)
     c = 0.9
     best_routes = {key: route.copy() for key, route in pure_routes.items()}
     best_lengths = route_lengths.copy()
     for i in range(1000):
         if i % 100 == 0:
             T *= c
-        anneal(G, pure_routes, route_lengths, T)
+        anneal(G, pure_routes, route_lengths, T, distance)
         if max(route_lengths.values()) < max(best_lengths.values()):
             best_routes = {key: route.copy() for key, route in pure_routes.items()}
             best_lengths = route_lengths.copy()

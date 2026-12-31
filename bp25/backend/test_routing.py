@@ -12,10 +12,23 @@ from MultiTSP import (
 
 
 class TransferTests(unittest.TestCase):
+    def test_reuses_distances_only_within_one_optimization(self):
+        graph = nx.MultiDiGraph()
+        graph.add_edge(1, 2, length=5)
+        graph.add_edge(2, 3, length=5)
+        graph.add_edge(1, 3, length=6)
+        graph.add_edge(4, 2, length=1)
+        with patch("MultiTSP.dist", wraps=dist) as search:
+            simulated_annealing(graph, {1: [1, 2, 3], 4: [4]}, {1: 10, 4: 0})
+            self.assertLessEqual(search.call_count, 16)
+            count = search.call_count
+            simulated_annealing(graph, {1: [1, 2, 3], 4: [4]}, {1: 10, 4: 0})
+            self.assertGreater(search.call_count, count)
+
     def test_keeps_best_allocation_after_later_regression(self):
         routes = {1: [1, 2, 3], 4: [4]}
         lengths = {1: 10, 4: 0}
-        def move(graph, stops, costs, temperature):
+        def move(graph, stops, costs, temperature, distance):
             if costs[1] == 10:
                 stops[4].append(stops[1].pop(1))
                 costs.update({1: 6, 4: 1})
