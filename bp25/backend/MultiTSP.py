@@ -56,6 +56,12 @@ def get_init_solution(grf: MultiDiGraph, starting_pts):
     At each iteration, the route with the smallest current length is chosen,
     and extended by connecting (via the shortest path) its last node to the nearest unvisited building.
     """
+    starting_pts = list(starting_pts)
+    if len(set(starting_pts)) != len(starting_pts):
+        raise ValueError("Each team must have a distinct starting point")
+    if any(pt not in grf for pt in starting_pts):
+        raise nx.NodeNotFound("A starting point is missing from the road graph")
+
     # Initialize routes and route lengths.
     # routes: dict mapping starting_pt to list of nodes in that route.
     routes = {pt: [pt] for pt in starting_pts}
@@ -258,6 +264,7 @@ def simulated_annealing(G, pure_routes, route_lengths, T=10):
     return best_routes, best_lengths
 
 def get_actual_solution(G, starting_pts):
+    starting_pts = list(starting_pts)
     if not starting_pts:
         return {}, {}, {}
     routes, route_lengths, pure_routes = get_init_solution(G, starting_pts)

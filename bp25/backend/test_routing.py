@@ -123,6 +123,15 @@ class RouteExpansionTests(unittest.TestCase):
 
 
 class GreedyRoutingTests(unittest.TestCase):
+    def test_invalid_starts_cannot_silently_drop_teams(self):
+        graph = nx.MultiDiGraph()
+        graph.add_node(1, node_type="building")
+        with self.assertRaises(ValueError):
+            get_actual_solution(graph, [1, 1])
+        with self.assertRaises(nx.NodeNotFound):
+            get_actual_solution(graph, [1, 2])
+        self.assertEqual(get_actual_solution(graph, iter([1]))[1], {1: [1, 1]})
+
     def test_isolated_start_does_not_stop_other_teams(self):
         graph = nx.MultiDiGraph()
         graph.add_nodes_from([1, 2, 3], node_type="building")
