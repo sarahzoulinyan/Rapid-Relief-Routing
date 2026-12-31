@@ -32,6 +32,16 @@ class AllocationTests(unittest.TestCase):
             (-118.1, 34, -118, 34.1), tags={"amenity": "fire_station"}
         )
 
+    def test_negative_building_ids_color_both_directions(self):
+        graph = self.backend.create_graph.return_value
+        graph.add_node(-1, x=-118.05, y=34.05, node_type="building")
+        graph.add_node("proj_-1", x=-118.06, y=34.05)
+        graph.add_edge(-1, "proj_-1", length=1)
+        graph.add_edge("proj_-1", -1, length=1)
+        response = self.client.post("/api/process-allocation", json={"bbox": self.bbox})
+        edges = response.json["graph_data"]["edges"]
+        self.assertEqual([edge["route_id"] for edge in edges], ["-1", "-1"])
+
     def test_valid_empty_region(self):
         response = self.client.post("/api/process-allocation", json={"bbox": self.bbox})
         self.assertEqual(response.status_code, 200)

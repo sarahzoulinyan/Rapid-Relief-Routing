@@ -167,7 +167,6 @@ def process_allocation():
         
         # Extract edges
         edges_data = []
-        edges_with_route_color = 0
         for u, v, data in graph.edges(data=True):
             # Skip edges without both nodes having coordinates
             if ('x' in graph.nodes[u] and 'y' in graph.nodes[u] and 
@@ -192,59 +191,9 @@ def process_allocation():
                     route_id = node_to_route[building_node]
                     edge_info['route_id'] = str(route_id)
                     edge_info['route_color'] = route_colors[route_id]
-                    edges_with_route_color += 1
                 
                 edges_data.append(edge_info)
         
-        # After processing all edges, check if any building nodes in routes don't have colored connections
-        building_nodes_in_routes = {node_id for node_id, node_data in graph.nodes(data=True) 
-                                   if node_data.get('node_type') == 'building' and node_id in node_to_route}
-
-        # Track which building nodes have colored connections
-        buildings_with_colored_connections = set()
-
-        # First pass: check which buildings already have colored connections
-        for edge in edges_data:
-            source = edge['source']
-            target = edge['target']
-            
-            # If this edge has a route color and connects to a building
-            if 'route_color' in edge:
-                source_node = next((n for n in graph.nodes(data=True) if str(n[0]) == source), None)
-                target_node = next((n for n in graph.nodes(data=True) if str(n[0]) == target), None)
-                
-                if source_node and source_node[1].get('node_type') == 'building':
-                    buildings_with_colored_connections.add(source)
-                if target_node and target_node[1].get('node_type') == 'building':
-                    buildings_with_colored_connections.add(target)
-
-        # Second pass: color any remaining building connections
-        for i, edge in enumerate(edges_data):
-            source = edge['source']
-            target = edge['target']
-            
-            # If this edge doesn't have a route color yet
-            if 'route_color' not in edge:
-                source_id = source.lstrip('-') if source.startswith('-') else source
-                target_id = target.lstrip('-') if target.startswith('-') else target
-                
-                source_in_route = source in node_to_route
-                target_in_route = target in node_to_route
-                
-                # If one end is a building in a route
-                if (source_in_route and source not in buildings_with_colored_connections and 
-                    graph.nodes[int(source_id) if source_id.isdigit() else source].get('node_type') == 'building'):
-                    route_id = node_to_route[source]
-                    edges_data[i]['route_id'] = str(route_id)
-                    edges_data[i]['route_color'] = route_colors[route_id]
-                    buildings_with_colored_connections.add(source)
-                    
-                elif (target_in_route and target not in buildings_with_colored_connections and 
-                      graph.nodes[int(target_id) if target_id.isdigit() else target].get('node_type') == 'building'):
-                    route_id = node_to_route[target]
-                    edges_data[i]['route_id'] = str(route_id)
-                    edges_data[i]['route_color'] = route_colors[route_id]
-                    buildings_with_colored_connections.add(target)
         
         # Prepare route data for frontend
         routes_data = []
