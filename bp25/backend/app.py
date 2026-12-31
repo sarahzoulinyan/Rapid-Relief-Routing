@@ -27,14 +27,20 @@ def health_check():
 
 @app.route('/api/process-allocation', methods=['POST'])
 def process_allocation():
-    data = request.json
-    
-    if not data or 'bbox' not in data:
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or 'bbox' not in data:
         return jsonify({"error": "Missing bounding box coordinates"}), 400
+    bbox = data["bbox"]
+    if not isinstance(bbox, list) or len(bbox) != 4 or not all(
+        type(value) in (float, int) and -180 <= value <= 180 for value in bbox
+    ):
+        return jsonify({"error": "Expected four numeric bounding box coordinates"}), 400
+    north, south, east, west = bbox
+    if not (-90 <= south < north <= 90 and west < east):
+        return jsonify({"error": "Invalid bounding box bounds"}), 400
     
     try:
         # Extract bounding box coordinates
-        bbox = data['bbox']
         location_name = data.get('location_name', 'Unknown location')
         
         # Get fire data if provided
@@ -297,4 +303,3 @@ def process_allocation():
 
 if __name__ == '__main__':
     app.run(debug=True)
- 

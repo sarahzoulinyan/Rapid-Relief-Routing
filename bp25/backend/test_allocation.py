@@ -1,0 +1,31 @@
+"""Flask endpoint checks with the external map provider replaced by a fixture."""
+
+import importlib
+import sys
+import unittest
+from unittest.mock import Mock, patch
+
+import networkx as nx
+
+
+class AllocationTests(unittest.TestCase):
+    def setUp(self):
+        self.provider = Mock()
+        self.provider.features.features_from_bbox.return_value.empty = True
+        with patch.dict(sys.modules, {"osmnx": self.provider, "create_graph": Mock()}):
+            self.backend = importlib.import_module("app")
+        self.backend.create_graph = Mock(return_value=nx.MultiDiGraph())
+        self.client = self.backend.app.test_client()
+        self.bbox = [34.1, 34, -118, -118.1]
+
+    def test_invalid_bounds_fail_before_map_download(self):
+        for bounds in ([1, 2], [1, 2, 3, 4], [1, 0, 4, 4], [91, 0, 4, 3],
+                       [1, 0, None, 3], [1, 0, True, 0], [1, 0, float("nan"), 0]):
+            response = self.client.post("/api/process-allocation", json={"bbox": bounds})
+            self.assertEqual(response.status_code, 400)
+        self.backend.create_graph.assert_not_called()
+
+    def test_valid_empty_region(self):
+        response = self.client.post("/api/process-allocation", json={"bbox": self.bbox})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json["routes_count"], 0)
