@@ -103,7 +103,7 @@ def process_allocation():
             route_lengths_converted = {}
 
             for key in routes:
-                python_key = float(key) if hasattr(key, 'dtype') else key
+                python_key = key.item() if hasattr(key, 'item') else key
                 routes_converted[python_key] = routes[key]
                 pure_routes_converted[python_key] = pure_routes[key]
                 route_lengths_converted[python_key] = route_lengths[key]
@@ -203,6 +203,7 @@ def process_allocation():
                 'display_id': route_display_ids[route_id],
                 'nodes': [str(node) for node in node_list],
                 'color': route_colors[route_id],
+                'distance_meters': float(route_lengths[route_id]),
                 'length': len(node_list)
             })
         

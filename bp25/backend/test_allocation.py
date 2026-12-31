@@ -54,6 +54,14 @@ class AllocationTests(unittest.TestCase):
         self.assertEqual(response.json["fire_stations"][0]["name"], "Fire Station")
         self.assertNotIn(b"NaN", response.data)
 
+    def test_route_reports_distance_separately_from_node_count(self):
+        graph = self.backend.create_graph.return_value
+        graph.add_node(1, x=-118.05, y=34.05, node_type="building")
+        response = self.client.post("/api/process-allocation", json={"bbox": self.bbox})
+        route = response.json["graph_data"]["routes"][0]
+        self.assertEqual(route["length"], 1)
+        self.assertEqual(route["distance_meters"], 0)
+
     def test_valid_empty_region(self):
         response = self.client.post("/api/process-allocation", json={"bbox": self.bbox})
         self.assertEqual(response.status_code, 200)
