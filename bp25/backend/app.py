@@ -222,7 +222,9 @@ def process_allocation():
                     else:
                         point = station.geometry
                         
-                    name = station.get('name', 'Fire Station')
+                    name = station.get("name")
+                    if not isinstance(name, str) or not name.strip():
+                        name = "Fire Station"
                     
                     fire_station_data.append({
                         'id': str(idx),

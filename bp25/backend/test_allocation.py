@@ -42,6 +42,18 @@ class AllocationTests(unittest.TestCase):
         edges = response.json["graph_data"]["edges"]
         self.assertEqual([edge["route_id"] for edge in edges], ["-1", "-1"])
 
+    def test_missing_station_names_are_json_safe(self):
+        from types import SimpleNamespace
+        geometry = SimpleNamespace(x=-118.05, y=34.05)
+        station = Mock(geometry=geometry)
+        station.get.return_value = float("nan")
+        result = self.provider.features_from_bbox.return_value
+        result.empty = False
+        result.iterrows.return_value = [(1, station)]
+        response = self.client.post("/api/process-allocation", json={"bbox": self.bbox})
+        self.assertEqual(response.json["fire_stations"][0]["name"], "Fire Station")
+        self.assertNotIn(b"NaN", response.data)
+
     def test_valid_empty_region(self):
         response = self.client.post("/api/process-allocation", json={"bbox": self.bbox})
         self.assertEqual(response.status_code, 200)
