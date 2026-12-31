@@ -260,8 +260,8 @@ def process_allocation():
         # Find fire stations within the bounding box
         try:
             # Query for fire stations using OSM tags
-            fire_stations = ox.features.features_from_bbox(
-                bbox[0], bbox[1], bbox[2], bbox[3],
+            fire_stations = ox.features_from_bbox(
+                (west, south, east, north),
                 tags={'amenity': 'fire_station'}
             )
             

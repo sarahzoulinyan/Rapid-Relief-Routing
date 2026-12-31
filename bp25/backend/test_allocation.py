@@ -11,8 +11,9 @@ import networkx as nx
 class AllocationTests(unittest.TestCase):
     def setUp(self):
         self.provider = Mock()
-        self.provider.features.features_from_bbox.return_value.empty = True
+        self.provider.features_from_bbox.return_value.empty = True
         with patch.dict(sys.modules, {"osmnx": self.provider, "create_graph": Mock()}):
+            sys.modules.pop("app", None)
             self.backend = importlib.import_module("app")
         self.backend.create_graph = Mock(return_value=nx.MultiDiGraph())
         self.client = self.backend.app.test_client()
@@ -24,6 +25,12 @@ class AllocationTests(unittest.TestCase):
             response = self.client.post("/api/process-allocation", json={"bbox": bounds})
             self.assertEqual(response.status_code, 400)
         self.backend.create_graph.assert_not_called()
+
+    def test_station_lookup_uses_the_same_bounds_as_the_road_query(self):
+        self.client.post("/api/process-allocation", json={"bbox": self.bbox})
+        self.provider.features_from_bbox.assert_called_once_with(
+            (-118.1, 34, -118, 34.1), tags={"amenity": "fire_station"}
+        )
 
     def test_valid_empty_region(self):
         response = self.client.post("/api/process-allocation", json={"bbox": self.bbox})
