@@ -2,6 +2,7 @@ from flask import Flask, jsonify, request
 from flask_cors import CORS
 import os
 import sys
+from math import isfinite
 
 current_dir = os.path.dirname(os.path.abspath(__file__))
 if current_dir not in sys.path:
@@ -45,11 +46,24 @@ def process_allocation():
         
         # Get fire data if provided
         fires = data.get('fires', [])
+        if not isinstance(fires, list):
+            return jsonify({"error": "Expected a list of fires"}), 400
+        fire_points = []
+        for fire in fires:
+            if not isinstance(fire, dict):
+                continue
+            try:
+                lat = float(fire["latitude"])
+                lng = float(fire["longitude"])
+            except (KeyError, TypeError, ValueError, OverflowError):
+                continue
+            if isfinite(lat) and isfinite(lng) and abs(lat) <= 90 and abs(lng) <= 180:
+                fire_points.append((lat, lng))
         
         graph = create_graph(bbox)
         
         # Remove nodes that are too close to fires
-        if fires and len(fires) > 0:
+        if fire_points:
             DANGER_RADIUS = 0.0005
             nodes_to_remove = []
             
@@ -57,17 +71,7 @@ def process_allocation():
                 if 'x' not in node_data or 'y' not in node_data:
                     continue
                     
-                for fire in fires:
-                    fire_lat = fire.get('latitude')
-                    fire_lng = fire.get('longitude')
-                    
-                    if fire_lat is None or fire_lng is None:
-                        continue
-                        
-                    if isinstance(fire_lat, str):
-                        fire_lat = float(fire_lat)
-                    if isinstance(fire_lng, str):
-                        fire_lng = float(fire_lng)
+                for fire_lat, fire_lng in fire_points:
                     
                     distance = ((node_data['y'] - fire_lat) ** 2 + 
                                (node_data['x'] - fire_lng) ** 2) ** 0.5

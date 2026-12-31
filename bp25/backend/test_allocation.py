@@ -29,3 +29,13 @@ class AllocationTests(unittest.TestCase):
         response = self.client.post("/api/process-allocation", json={"bbox": self.bbox})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json["routes_count"], 0)
+
+    def test_invalid_fire_rows_do_not_hide_valid_coordinates(self):
+        graph = self.backend.create_graph.return_value
+        graph.add_node(1, x=-118.05, y=34.05)
+        graph.add_node(2, x=-118.08, y=34.08)
+        fires = [None, {"latitude": "na"}, {"latitude": "NaN", "longitude": 0},
+                 {"latitude": "34.05", "longitude": "-118.05"}]
+        response = self.client.post("/api/process-allocation", json={"bbox": self.bbox, "fires": fires})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(graph), [2])
