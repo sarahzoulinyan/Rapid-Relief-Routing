@@ -6,11 +6,9 @@ from math import *
 import random
 
 def nearest_unvisited_node(grf: MultiDiGraph, start, visited):
-    # Dijkstra: initialize distances and predecessors
-    distances = {node: float('infinity') for node in grf.nodes()}
-    # prev[node] will store the previous node along the shortest path
-    prev = {node: None for node in grf.nodes()}
-    distances[start] = 0
+    # Track only nodes reached during this search.
+    distances = {start: 0}
+    prev = {start: None}
     # Break ties without comparing or converting arbitrary node identifiers.
     sequence = count()
     pq = [(0, next(sequence), start)]
@@ -39,7 +37,7 @@ def nearest_unvisited_node(grf: MultiDiGraph, start, visited):
         for next_node in grf.neighbors(curr_node):
             edges = grf.get_edge_data(curr_node, next_node)
             new_dist = curr_dist + min(edge["length"] for edge in edges.values())
-            if new_dist < distances[next_node]:
+            if new_dist < distances.get(next_node, float("inf")):
                 distances[next_node] = new_dist
                 prev[next_node] = curr_node
                 heapq.heappush(pq, (new_dist, next(sequence), next_node))
