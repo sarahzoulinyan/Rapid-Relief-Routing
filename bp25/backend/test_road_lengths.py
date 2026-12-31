@@ -13,6 +13,15 @@ class DistanceTests(unittest.TestCase):
 
 
 class ReverseRoadTests(unittest.TestCase):
+    def test_preserves_curved_road_shape_in_reverse_direction(self):
+        from shapely.geometry import LineString
+        graph = nx.MultiDiGraph()
+        shape = LineString([(0, 0), (1, 2), (3, 0)])
+        graph.add_edge(1, 2, length=7, geometry=shape)
+        add_missing_reverse_roads(graph)
+        self.assertEqual(list(graph[2][1][0]["geometry"].coords), list(shape.coords)[::-1])
+        self.assertEqual(graph[1][2][0]["geometry"], shape)
+
     def test_mirrors_lengths_not_edge_keys(self):
         graph = nx.MultiDiGraph()
         graph.add_edge(1, 2, key=0, length=145.5)
