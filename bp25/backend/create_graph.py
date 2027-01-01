@@ -1,9 +1,9 @@
 import osmnx as ox
 import networkx as nx
 if __package__:
-    from .road_lengths import add_missing_reverse_roads, distance_meters, split_road
+    from .road_lengths import add_missing_reverse_roads, distance_meters, split_road, valid_point
 else:
-    from road_lengths import add_missing_reverse_roads, distance_meters, split_road
+    from road_lengths import add_missing_reverse_roads, distance_meters, split_road, valid_point
 import geopandas as gpd
 import matplotlib.pyplot as plt
 from shapely.geometry import Point, LineString
@@ -107,6 +107,8 @@ def create_graph(bounding_coords):
         # if (iterrr % 100 == 0):
         #     print(iterrr)
         centroid = row['centroid']
+        if not valid_point(centroid):
+            continue
 
         # Check if the building is a fire station
         # if (centroid.x, centroid.y) in fire_station_coords:

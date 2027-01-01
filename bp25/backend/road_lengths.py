@@ -1,6 +1,11 @@
 """Road graph helpers independent of the map downloader."""
 
-from math import asin, cos, radians, sin, sqrt
+from math import asin, cos, isfinite, radians, sin, sqrt
+
+
+def valid_point(point):
+    """An empty footprint can have an empty centroid."""
+    return point is not None and not point.is_empty and isfinite(point.x) and isfinite(point.y)
 
 
 def distance_meters(x1, y1, x2, y2):

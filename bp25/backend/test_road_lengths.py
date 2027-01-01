@@ -2,7 +2,7 @@ import unittest
 
 import networkx as nx
 
-from road_lengths import add_missing_reverse_roads, distance_meters, split_road
+from road_lengths import add_missing_reverse_roads, distance_meters, split_road, valid_point
 
 
 class SplitRoadTests(unittest.TestCase):
@@ -28,6 +28,13 @@ class SplitRoadTests(unittest.TestCase):
 
 
 class DistanceTests(unittest.TestCase):
+    def test_empty_centroids_are_not_routable(self):
+        from shapely.geometry import Point
+        self.assertFalse(valid_point(None))
+        self.assertFalse(valid_point(Point()))
+        self.assertFalse(valid_point(Point(0, float("inf"))))
+        self.assertTrue(valid_point(Point(-118, 34)))
+
     def test_distance_uses_meters_and_accounts_for_latitude(self):
         self.assertEqual(distance_meters(-118, 34, -118, 34), 0)
         self.assertAlmostEqual(distance_meters(0, 0, 0.001, 0), 111.2, places=1)
