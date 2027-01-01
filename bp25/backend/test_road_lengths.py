@@ -2,7 +2,19 @@ import unittest
 
 import networkx as nx
 
-from road_lengths import add_missing_reverse_roads, distance_meters
+from road_lengths import add_missing_reverse_roads, distance_meters, split_road
+
+
+class SplitRoadTests(unittest.TestCase):
+    def test_curved_road_retains_length_and_bends(self):
+        from shapely.geometry import LineString, Point
+        graph = nx.MultiDiGraph()
+        shape = LineString([(0, 0), (1, 1), (2, 0)])
+        graph.add_edge(1, 2, length=200, geometry=shape)
+        split_road(graph, 1, 2, 0, 3, Point(1, 1))
+        self.assertEqual(nx.shortest_path_length(graph, 1, 2, weight="length"), 200)
+        self.assertEqual(list(graph[3][1][0]["geometry"].coords), [(1, 1), (0, 0)])
+        self.assertEqual(graph[1][3][0]["length"], 100)
 
 
 class DistanceTests(unittest.TestCase):

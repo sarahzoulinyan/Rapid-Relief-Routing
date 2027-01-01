@@ -1,9 +1,9 @@
 import osmnx as ox
 import networkx as nx
 if __package__:
-    from .road_lengths import add_missing_reverse_roads, distance_meters
+    from .road_lengths import add_missing_reverse_roads, distance_meters, split_road
 else:
-    from road_lengths import add_missing_reverse_roads, distance_meters
+    from road_lengths import add_missing_reverse_roads, distance_meters, split_road
 import geopandas as gpd
 import matplotlib.pyplot as plt
 from shapely.geometry import Point, LineString
@@ -58,20 +58,7 @@ def add_perp(G_combined, building_node_id):
     projection_node_id = f"proj_{building_node_id}"
     G_combined.add_node(projection_node_id, x=proj_point.x, y=proj_point.y, node_type='projection')
 
-    G_combined.remove_edge(u, v, key)
-    if G_combined.has_edge(v, u, key):
-        G_combined.remove_edge(v, u, key)
-    distU = distance_meters(
-        proj_point.x, proj_point.y, G_combined.nodes[u]["x"], G_combined.nodes[u]["y"]
-    )
-    distV = distance_meters(
-        proj_point.x, proj_point.y, G_combined.nodes[v]["x"], G_combined.nodes[v]["y"]
-    )
-
-    G_combined.add_edge(projection_node_id, v, length=distV)
-    G_combined.add_edge(v, projection_node_id, length=distV)
-    G_combined.add_edge(projection_node_id, u, length=distU)
-    G_combined.add_edge(u, projection_node_id, length=distU)
+    split_road(G_combined, u, v, key, projection_node_id, proj_point)
 
     access_length = distance_meters(building_point.x, building_point.y, proj_point.x, proj_point.y)
     return building_node_id, projection_node_id, access_length, perp_line

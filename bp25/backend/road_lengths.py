@@ -24,3 +24,30 @@ def add_missing_reverse_roads(graph):
             # Keep the road shape and orient it from the new source to the target.
             attributes["geometry"] = data["geometry"].reverse()
         graph.add_edge(u, v, key=key, **attributes)
+
+
+def split_road(graph, u, v, key, projection, point):
+    """Split the selected road while retaining its geometry and total length."""
+    from shapely.geometry import LineString
+    from shapely.ops import substring
+
+    edge = graph.edges[u, v, key]
+    shape = edge.get("geometry")
+    if shape is None:
+        shape = LineString([(graph.nodes[node]["x"], graph.nodes[node]["y"]) for node in (u, v)])
+    position = shape.project(point)
+    fraction = position / shape.length if shape.length else 0
+    first = substring(shape, 0, position)
+    second = substring(shape, position, shape.length)
+    length = edge["length"]
+    graph.remove_edge(u, v, key)
+    if graph.has_edge(v, u, key):
+        graph.remove_edge(v, u, key)
+    for start, end, geometry, cost in (
+        (u, projection, first, length * fraction),
+        (projection, v, second, length * (1 - fraction)),
+    ):
+        if geometry.geom_type == "Point":
+            geometry = LineString([geometry.coords[0], geometry.coords[0]])
+        graph.add_edge(start, end, length=cost, geometry=geometry)
+        graph.add_edge(end, start, length=cost, geometry=geometry.reverse())
