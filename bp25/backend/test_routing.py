@@ -12,6 +12,15 @@ from MultiTSP import (
 
 
 class TransferTests(unittest.TestCase):
+    def test_no_search_needed_for_zero_length_routes(self):
+        with patch("MultiTSP.anneal") as move:
+            self.assertEqual(simulated_annealing(None, {}, {}), ({}, {}))
+            self.assertEqual(simulated_annealing(None, {1: [1]}, {1: 0}), ({1: [1]}, {1: 0}))
+            move.assert_not_called()
+        for temp in (0, -1, float("nan")):
+            with self.assertRaises(ValueError):
+                simulated_annealing(None, {1: [1, 2]}, {1: 1}, T=temp)
+
     def test_reuses_distances_only_within_one_optimization(self):
         graph = nx.MultiDiGraph()
         graph.add_edge(1, 2, length=5)

@@ -250,6 +250,12 @@ def gen_route_from_pure(G, pure_routes):
     return routes, route_lengths
 
 def simulated_annealing(G, pure_routes, route_lengths, T=10):
+    if not pure_routes:
+        return {}, {}
+    if not isfinite(T) or T <= 0:
+        raise ValueError("Temperature must be positive and finite")
+    if max(route_lengths.values()) == 0:
+        return {key: route.copy() for key, route in pure_routes.items()}, route_lengths.copy()
     distance = lru_cache(maxsize=8192)(dist)
     c = 0.9
     best_routes = {key: route.copy() for key, route in pure_routes.items()}
