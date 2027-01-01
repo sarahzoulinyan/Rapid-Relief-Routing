@@ -226,10 +226,12 @@ def process_allocation():
             fire_station_data = []
             if not fire_stations.empty:
                 for idx, station in fire_stations.iterrows():
-                    if hasattr(station.geometry, 'centroid'):
-                        point = station.geometry.centroid
-                    else:
-                        point = station.geometry
+                    geometry = station.geometry
+                    if geometry is None or getattr(geometry, "is_empty", False):
+                        continue
+                    point = getattr(geometry, "centroid", geometry)
+                    if not isfinite(point.x) or not isfinite(point.y):
+                        continue
                         
                     name = station.get("name")
                     if not isinstance(name, str) or not name.strip():
@@ -241,9 +243,11 @@ def process_allocation():
                         'lng': point.x,
                         'name': name
                     })
+            stations_available = True
         except Exception as e:
             print(f"Error fetching fire stations: {e}")
             fire_station_data = []
+            stations_available = False
         
         return jsonify({
             "status": "success",
@@ -260,6 +264,7 @@ def process_allocation():
                 str(key) for key, stops in pure_routes.items() if stops[-1] != key
             ],
             "fire_stations": fire_station_data,
+            "fire_stations_available": stations_available,
             "graph_data": {
                 "nodes": nodes_data,
                 "edges": edges_data,

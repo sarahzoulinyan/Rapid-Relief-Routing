@@ -42,6 +42,20 @@ class AllocationTests(unittest.TestCase):
         edges = response.json["graph_data"]["edges"]
         self.assertEqual([edge["route_id"] for edge in edges], ["-1", "-1"])
 
+    def test_empty_station_geometry_does_not_erase_other_stations(self):
+        from shapely.geometry import Point
+        result = self.provider.features_from_bbox.return_value
+        result.empty = False
+        result.iterrows.return_value = [
+            (1, Mock(geometry=Point())), (2, Mock(geometry=Point(-118.05, 34.05)))
+        ]
+        response = self.client.post("/api/process-allocation", json={"bbox": self.bbox})
+        self.assertTrue(response.json["fire_stations_available"])
+        self.assertEqual([s["id"] for s in response.json["fire_stations"]], ["2"])
+        self.provider.features_from_bbox.side_effect = TimeoutError()
+        response = self.client.post("/api/process-allocation", json={"bbox": self.bbox})
+        self.assertFalse(response.json["fire_stations_available"])
+
     def test_missing_station_names_are_json_safe(self):
         from types import SimpleNamespace
         geometry = SimpleNamespace(x=-118.05, y=34.05)
