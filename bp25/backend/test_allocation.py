@@ -62,6 +62,17 @@ class AllocationTests(unittest.TestCase):
         self.assertEqual(route["length"], 1)
         self.assertEqual(route["distance_meters"], 0)
 
+    def test_pass_through_does_not_reassign_a_building(self):
+        graph = self.backend.create_graph.return_value
+        for node in (1, 2, 3):
+            graph.add_node(node, x=-118.05, y=34.05, node_type="building")
+        self.backend.get_actual_solution = Mock(return_value=(
+            {1: [1, 1], 2: [2, 1, 3]}, {1: [1, 1], 2: [2, 3]}, {1: 0, 2: 4}
+        ))
+        response = self.client.post("/api/process-allocation", json={"bbox": self.bbox})
+        nodes = response.json["graph_data"]["nodes"]
+        self.assertEqual([node["route_id"] for node in nodes], ["1", "2", "2"])
+
     def test_valid_empty_region(self):
         response = self.client.post("/api/process-allocation", json={"bbox": self.bbox})
         self.assertEqual(response.status_code, 200)

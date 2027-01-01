@@ -113,9 +113,13 @@ def process_allocation():
             route_lengths = route_lengths_converted
             
             node_to_route = {}
-            for route_id, nodes in routes.items():
+            # A route may pass through another team's assigned building.
+            for route_id, nodes in pure_routes.items():
                 for node in nodes:
                     node_to_route[node] = route_id
+            for route_id, nodes in routes.items():
+                for node in nodes:
+                    node_to_route.setdefault(node, route_id)
 
             # Generate colors for each route
             route_colors = {}
