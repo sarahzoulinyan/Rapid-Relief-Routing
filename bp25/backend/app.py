@@ -275,7 +275,7 @@ def process_allocation():
     except Exception as e:
         import traceback
         traceback.print_exc()
-        return jsonify({"error": str(e)}), 500
+        return jsonify({"error": "Unable to process allocation"}), 500
 
 if __name__ == '__main__':
     app.run(debug=True)

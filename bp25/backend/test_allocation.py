@@ -98,6 +98,13 @@ class AllocationTests(unittest.TestCase):
         self.assertEqual(response.json["unassigned_buildings"], ["3"])
         self.assertEqual(response.json["open_routes"], ["1"])
 
+    def test_provider_failure_does_not_expose_internal_error_text(self):
+        self.backend.create_graph.side_effect = RuntimeError("internal path")
+        with patch("traceback.print_exc"):
+            response = self.client.post("/api/process-allocation", json={"bbox": self.bbox})
+        self.assertEqual(response.status_code, 500)
+        self.assertNotIn(b"internal path", response.data)
+
     def test_valid_empty_region(self):
         response = self.client.post("/api/process-allocation", json={"bbox": self.bbox})
         self.assertEqual(response.status_code, 200)
