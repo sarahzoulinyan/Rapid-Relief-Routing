@@ -6,6 +6,16 @@ from road_lengths import add_missing_reverse_roads, distance_meters, split_road
 
 
 class SplitRoadTests(unittest.TestCase):
+    def test_reversed_geometry_still_connects_correct_endpoint(self):
+        from shapely.geometry import LineString, Point
+        graph = nx.MultiDiGraph()
+        graph.add_node(1, x=0, y=0)
+        graph.add_node(2, x=1, y=0)
+        graph.add_edge(1, 2, length=100, geometry=LineString([(1, 0), (0, 0)]))
+        split_road(graph, 1, 2, 0, 3, Point(0.25, 0))
+        self.assertEqual(graph[1][3][0]["length"], 25)
+        self.assertEqual(graph[3][2][0]["length"], 75)
+
     def test_curved_road_retains_length_and_bends(self):
         from shapely.geometry import LineString, Point
         graph = nx.MultiDiGraph()

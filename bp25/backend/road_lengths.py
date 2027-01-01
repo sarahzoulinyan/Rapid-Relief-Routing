@@ -35,6 +35,11 @@ def split_road(graph, u, v, key, projection, point):
     shape = edge.get("geometry")
     if shape is None:
         shape = LineString([(graph.nodes[node]["x"], graph.nodes[node]["y"]) for node in (u, v)])
+    # A reverse edge can share its forward neighbor's coordinate order.
+    if "x" in graph.nodes[u] and "y" in graph.nodes[u]:
+        start = (graph.nodes[u]["x"], graph.nodes[u]["y"])
+        if distance_meters(*start, *shape.coords[-1][:2]) < distance_meters(*start, *shape.coords[0][:2]):
+            shape = shape.reverse()
     position = shape.project(point)
     fraction = position / shape.length if shape.length else 0
     first = substring(shape, 0, position)
