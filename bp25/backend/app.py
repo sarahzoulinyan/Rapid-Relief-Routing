@@ -60,6 +60,9 @@ def process_allocation():
             if isfinite(lat) and isfinite(lng) and abs(lat) <= 90 and abs(lng) <= 180:
                 fire_points.append((lat, lng))
         
+        rejected_fires = len(fires) - len(fire_points)
+        if fires and not fire_points:
+            return jsonify({"error": "No valid fire coordinates supplied"}), 400
         graph = create_graph(bbox)
         
         # Remove nodes that are too close to fires
@@ -249,6 +252,7 @@ def process_allocation():
             "nodes_count": len(graph.nodes),
             "edges_count": len(graph.edges),
             "routes_count": len(routes),
+            "ignored_fire_count": rejected_fires,
             "unassigned_buildings": [
                 str(node) for node in building_nodes if node not in node_to_route
             ],

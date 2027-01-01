@@ -89,6 +89,13 @@ class AllocationTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json["routes_count"], 0)
 
+    def test_all_invalid_fire_rows_stop_allocation(self):
+        response = self.client.post("/api/process-allocation", json={
+            "bbox": self.bbox, "fires": [{"latitude": "bad", "longitude": 0}]
+        })
+        self.assertEqual(response.status_code, 400)
+        self.backend.create_graph.assert_not_called()
+
     def test_invalid_fire_rows_do_not_hide_valid_coordinates(self):
         graph = self.backend.create_graph.return_value
         graph.add_node(1, x=-118.05, y=34.05)
@@ -98,3 +105,4 @@ class AllocationTests(unittest.TestCase):
         response = self.client.post("/api/process-allocation", json={"bbox": self.bbox, "fires": fires})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(list(graph), [2])
+        self.assertEqual(response.json["ignored_fire_count"], 3)
