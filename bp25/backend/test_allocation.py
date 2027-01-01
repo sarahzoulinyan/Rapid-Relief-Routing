@@ -73,6 +73,17 @@ class AllocationTests(unittest.TestCase):
         nodes = response.json["graph_data"]["nodes"]
         self.assertEqual([node["route_id"] for node in nodes], ["1", "2", "2"])
 
+    def test_identifies_unassigned_buildings_and_incomplete_returns(self):
+        graph = self.backend.create_graph.return_value
+        for node in (1, 2, 3):
+            graph.add_node(node, x=-118.05, y=34.05, node_type="building")
+        self.backend.get_actual_solution = Mock(return_value=(
+            {1: [1, 2]}, {1: [1, 2]}, {1: 7}
+        ))
+        response = self.client.post("/api/process-allocation", json={"bbox": self.bbox})
+        self.assertEqual(response.json["unassigned_buildings"], ["3"])
+        self.assertEqual(response.json["open_routes"], ["1"])
+
     def test_valid_empty_region(self):
         response = self.client.post("/api/process-allocation", json={"bbox": self.bbox})
         self.assertEqual(response.status_code, 200)

@@ -143,6 +143,7 @@ def process_allocation():
                     break
         else:
             routes = {}
+            pure_routes = {}
             route_lengths = {}
             node_to_route = {}
             route_colors = {}
@@ -248,6 +249,12 @@ def process_allocation():
             "nodes_count": len(graph.nodes),
             "edges_count": len(graph.edges),
             "routes_count": len(routes),
+            "unassigned_buildings": [
+                str(node) for node in building_nodes if node not in node_to_route
+            ],
+            "open_routes": [
+                str(key) for key, stops in pure_routes.items() if stops[-1] != key
+            ],
             "fire_stations": fire_station_data,
             "graph_data": {
                 "nodes": nodes_data,
